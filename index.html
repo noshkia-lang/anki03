@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>فلش‌کارد SM-2 — PWA</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b7cff">
+<style>
+:root{
+  --blue:#2b7cff; --pink:#ff6b9a; --green:#2ecc71; --purple:#8e44ad;
+  --bg:#f6f7fb; --card-bg:#ffffff;
+  --pad:14px;
+}
+*{box-sizing:border-box}
+body{font-family:Tahoma, Arial; direction:rtl; margin:0; background:var(--bg); color:#111; padding:12px;}
+.app-header{display:flex; align-items:center; justify-content:space-between; gap:8px}
+h1{margin:0; font-size:20px}
+.nav{display:flex; gap:8px; flex-wrap:wrap}
+button, input, textarea, select{font:inherit}
+button{padding:8px 10px; border-radius:8px; border:0; background:var(--blue); color:#fff; cursor:pointer}
+button.ghost{background:#fff; color:var(--blue); border:1px solid var(--blue)}
+.container{max-width:980px; margin:8px auto}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.col{flex:1; min-width:220px}
+.card{background:var(--card-bg); border-radius:10px; padding:12px; box-shadow:0 2px 6px rgba(10,10,10,0.06); margin-bottom:12px}
+.small{font-size:13px; color:#666}
+.deckItem{padding:10px; border-radius:10px; background:#fff; cursor:pointer; display:flex; justify-content:space-between; align-items:center}
+.controls{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap}
+.hidden{display:none}
+
+/* صفحات */
+.page{padding:12px; border-radius:12px; margin-top:12px}
+.page-decks{background:linear-gradient(120deg,#f8fbff,#eef7ff)}
+.page-deck-view{background:linear-gradient(120deg,#fff6fb,#fff0f6)}
+.page-quick{background:linear-gradient(120deg,#f6fff7,#eefff0)}
+.page-today{background:linear-gradient(120deg,#f6f0ff,#f0ecff)}
+
+/* Study UI */
+#studyArea{display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:220px}
+#question{font-size:20px; text-align:center; margin-bottom:10px}
+#answer{font-size:18px; text-align:center; margin-top:10px}
+#ratingBtns button{width:46px; padding:8px}
+
+/* فرم سوال/جواب */
+#cardQ, #cardA {
+  display:block;
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  font-size:15px;
+  resize:vertical;
+  margin-bottom:8px;
+}
+
+/* responsive */
+@media(max-width:640px){
+  .row{flex-direction:column}
+  .nav{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="app-header">
+    <h1>فلش‌کارد SM-2</h1>
+    <div class="nav">
+      <button id="navDecksBtn" class="ghost">دِک‌ها</button>
+      <button id="navDeckViewBtn" class="ghost">مرور دِک</button>
+      <button id="navQuickBtn" class="ghost">مرور سریع دِک</button>
+      <button id="navTodayBtn" class="ghost">مرور امروز</button>
+      <button id="navExportBtn" class="ghost">اکسپورت</button>
+      <button id="navImportBtn" class="ghost">ایمپورت</button>
+    </div>
+  </div>
+
+  <!-- تنظیمات سریع -->
+  <div class="card small">
+    <label>آستانهٔ «خیلی آسان» (mastery score): </label>
+    <select id="masteryScore">
+      <option value="5">5 — بسیار آسان</option>
+      <option value="4">4 — آسان</option>
+    </select>
+    <span class="small" style="margin-left:12px">حداکثر تلاش فوری در هر جلسه: <strong id="maxAttemptsLabel">6</strong></span>
+  </div>
+
+  <!-- صفحه 1: دک‌ها -->
+  <div id="pageDecks" class="page page-decks">
+    <div class="row">
+      <div class="col">
+        <div class="card">
+          <h3>دِک‌ها</h3>
+          <div id="decksList"></div>
+          <div class="controls">
+            <input id="newDeckName" placeholder="اسم دِک جدید..." />
+            <button id="createDeckBtn">ایجاد دِک</button>
+          </div>
+        </div>
+        <div class="card">
+          <h4>ایمپورت / اکسپورت</h4>
+          <div class="controls">
+            <button id="exportBtn">اکسپورت JSON</button>
+            <input id="importFile" type="file" accept="application/json">
+            <button id="importBtn">بارگذاری ایمپورت</button>
+          </div>
+          <div class="small" style="margin-top:6px">اکسپورت شامل همهٔ دِک‌ها و وضعیت مرور است.</div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h4>راهنما کوتاه</h4>
+          <ul class="small">
+            <li>برای شروع مرور روی دِک کلیک کن یا از منوی بالا «مرور دِک» را انتخاب کن.</li>
+            <li>در مرور سریع از دکمه‌های قبلی/بعدی استفاده کن.</li>
+            <li>اگر کارتی را سخت ارزیابی کردی، اپ آن را فوری دوباره می‌پرسد تا زمانی که آن را خیلی آسان اعلام کنی (قابل تنظیم).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحه 2: مرور دِک -->
+  <div id="pageDeckView" class="page page-deck-view hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="deckViewTitle">مرور دِک</h3>
+        <div class="small">کارت‌های آماده: <span id="deckDueCount">0</span></div>
+      </div>
+      <div id="deckCardsControls" style="margin-top:10px" class="small">
+        <textarea id="cardQ" rows="3" placeholder="سوال جدید..."></textarea>
+        <textarea id="cardA" rows="3" placeholder="پاسخ جدید..."></textarea>
+        <div class="controls">
+          <button id="addCardBtn">افزودن کارت</button>
+          <button id="startDeckStudyBtn" class="ghost">شروع مرور دِک</button>
+        </div>
+      </div>
+      <div id="deckCardsList" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- صفحه 3: مرور سریع -->
+  <div id="pageQuick" class="page page-quick hidden">
+    <div class="card">
+      <h3 id="quickTitle">مرور سریع</h3>
+      <div id="quickArea">
+        <div id="quickCard" style="min-height:160px; display:flex; flex-direction:column; align-items:center; justify-content:center">
+          <div id="quickQuestion" style="font-size:20px; text-align:center"></div>
+          <div id="quickAnswer" class="hidden" style="font-size:18px; margin-top:10px;"></div>
+        </div>
+        <div class="controls" style="justify-content:center; margin-top:10px;">
+          <button id="quickPrev" class="ghost">قبل</button>
+          <button id="quickShow" class="ghost">نمایش پاسخ</button>
+          <button id="quickNext" class="ghost">بعد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحه 4: مرور امروز -->
+  <div id="pageToday" class="page page-today hidden">
+    <div class="card">
+      <h3>مرور کارت
